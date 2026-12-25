@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Image Viewer</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden; /* 避免出現捲軸 */
+      background-color: #111;
+    }
+    #viewer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: 0 0; /* 以左上角為縮放與平移基準 */
+      /* 取消圖片預設的最大寬高限制，確保以原始像素計算 */
+      max-width: none;
+      max-height: none;
+    }
+  </style>
+</head>
+<body>
+  <img id="viewer" src="a.jpeg" alt="target image">
+
+  <script>
+    const img = document.getElementById('viewer');
+    const params = new URLSearchParams(window.location.search);
+
+    // 讀取參數，若未提供則給予預設值
+    const x = parseFloat(params.get('x'));
+    const y = parseFloat(params.get('y'));
+    const p = parseFloat(params.get('p'));
+
+    function applyView() {
+      const W = img.naturalWidth;
+      const H = img.naturalHeight;
+      if (!W || !H) return;
+
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+
+      // 若沒帶參數，預設顯示整張圖置中
+      const targetX = isNaN(x) ? W / 2 : x;
+      const targetY = isNaN(y) ? H / 2 : y;
+      const targetP = (isNaN(p) || p <= 0) ? W : p;
+
+      // 計算縮放倍率
+      const scale = vw / targetP;
+
+      // 左下角原點 (targetX, targetY) 轉為左上角原點座標
+      const imgX = targetX;
+      const imgY = H - targetY;
+
+      // 計算平移距離，使目標點位於視窗正中心
+      const tx = (vw / 2) - (imgX * scale);
+      const ty = (vh / 2) - (imgY * scale);
+
+      img.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+    }
+
+    // 圖片載入完成後執行定位；若瀏覽器視窗縮放也自動重新對齊
+    if (img.complete) {
+      applyView();
+    } else {
+      img.onload = applyView;
+    }
+    window.addEventListener('resize', applyView);
+  </script>
+</body>
+</html>
